@@ -1,0 +1,3 @@
+class IsolatePlaceholder {
+  const IsolatePlaceholder();
+}

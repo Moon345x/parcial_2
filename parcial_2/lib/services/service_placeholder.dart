@@ -1,0 +1,3 @@
+class ServicePlaceholder {
+  const ServicePlaceholder();
+}

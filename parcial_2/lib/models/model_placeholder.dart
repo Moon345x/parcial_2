@@ -1,0 +1,3 @@
+class ModelPlaceholder {
+  const ModelPlaceholder();
+}
