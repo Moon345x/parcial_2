@@ -81,6 +81,14 @@ class _EstablishmentsScreenState extends State<EstablishmentsScreen> {
     }
   }
 
+  void _handleBack() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.go(AppRoutes.homePath);
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<EstablishmentModel> skeletonItems =
@@ -101,7 +109,7 @@ class _EstablishmentsScreenState extends State<EstablishmentsScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: _handleBack,
         ),
         title: const Text('Establecimientos'),
       ),
@@ -246,6 +254,23 @@ class _LogoAvatar extends StatelessWidget {
             : Image.network(
                 imageUrl,
                 fit: BoxFit.cover,
+                loadingBuilder:
+                    (
+                      BuildContext context,
+                      Widget child,
+                      ImageChunkEvent? loadingProgress,
+                    ) {
+                      if (loadingProgress == null) {
+                        return child;
+                      }
+                      return const Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      );
+                    },
                 errorBuilder: (context, error, stackTrace) {
                   return const Icon(
                     Icons.storefront_outlined,

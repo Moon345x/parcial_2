@@ -104,17 +104,26 @@ class _EstablishmentFormScreenState extends State<EstablishmentFormScreen> {
   }
 
   Future<void> _pickLogo(ImageSource source) async {
-    final XFile? file = await _imagePicker.pickImage(
-      source: source,
-      imageQuality: 88,
-      maxWidth: 1600,
-    );
-    if (file == null) {
-      return;
+    try {
+      final XFile? file = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 88,
+        maxWidth: 1600,
+      );
+      if (file == null) {
+        return;
+      }
+      setState(() {
+        _selectedLogo = File(file.path);
+      });
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo seleccionar la imagen.')),
+      );
     }
-    setState(() {
-      _selectedLogo = File(file.path);
-    });
   }
 
   Future<void> _chooseImageSource() async {
@@ -154,6 +163,14 @@ class _EstablishmentFormScreenState extends State<EstablishmentFormScreen> {
     });
   }
 
+  void _handleBack() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.go('/establishments');
+  }
+
   @override
   Widget build(BuildContext context) {
     final String title = _isEdit
@@ -165,7 +182,7 @@ class _EstablishmentFormScreenState extends State<EstablishmentFormScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: _handleBack,
         ),
         title: Text(title),
       ),
@@ -359,6 +376,23 @@ class _LogoSection extends StatelessWidget {
         child = Image.network(
           url,
           fit: BoxFit.cover,
+          loadingBuilder:
+              (
+                BuildContext context,
+                Widget child,
+                ImageChunkEvent? loadingProgress,
+              ) {
+                if (loadingProgress == null) {
+                  return child;
+                }
+                return const Center(
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
+              },
           errorBuilder: (context, error, stackTrace) {
             return const Icon(
               Icons.broken_image_outlined,

@@ -162,6 +162,14 @@ class _AccidentsScreenState extends State<AccidentsScreen> {
     return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 
+  void _handleBack() {
+    if (context.canPop()) {
+      context.pop();
+      return;
+    }
+    context.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -169,9 +177,9 @@ class _AccidentsScreenState extends State<AccidentsScreen> {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: _handleBack,
         ),
-        title: const Text('Estadisticas de Accidentes'),
+        title: const Text('Analisis de Accidentes'),
         centerTitle: false,
       ),
       body: switch (_status) {
@@ -239,14 +247,36 @@ class _AccidentsContent extends StatelessWidget {
   final List<_BarDatum> topNeighborhoods;
   final Map<String, int> weekdayDistribution;
 
+  String _weekdayLabel(String source) {
+    switch (source) {
+      case 'Lunes':
+        return 'Lun';
+      case 'Martes':
+        return 'Mar';
+      case 'Miercoles':
+        return 'Mie';
+      case 'Jueves':
+        return 'Jue';
+      case 'Viernes':
+        return 'Vie';
+      case 'Sabado':
+        return 'Sab';
+      case 'Domingo':
+        return 'Dom';
+      default:
+        return source;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final bool twoColumns = constraints.maxWidth >= 960;
+        final double availableWidth = math.min(constraints.maxWidth, 1200);
+        final bool twoColumns = availableWidth >= 960;
         final double cardWidth = twoColumns
-            ? (constraints.maxWidth - 56) / 2
-            : constraints.maxWidth - 32;
+            ? (availableWidth - 16) / 2
+            : availableWidth;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -265,7 +295,7 @@ class _AccidentsContent extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: _ChartCard(
-                          title: 'Distribucion por clase de accidente',
+                          title: 'Distribucion por tipo de accidente',
                           child: _PieChartWithLegend(
                             data: classDistribution,
                             colors: const <Color>[
@@ -280,7 +310,7 @@ class _AccidentsContent extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: _ChartCard(
-                          title: 'Distribucion por gravedad',
+                          title: 'Distribucion por severidad',
                           child: _PieChartWithLegend(
                             data: severityDistribution,
                             colors: const <Color>[
@@ -304,7 +334,7 @@ class _AccidentsContent extends StatelessWidget {
                       SizedBox(
                         width: cardWidth,
                         child: _ChartCard(
-                          title: 'Distribucion por dia de la semana',
+                          title: 'Distribucion semanal de accidentes',
                           child: _BarChartSection(
                             items: weekdayDistribution.entries
                                 .map(
@@ -315,6 +345,7 @@ class _AccidentsContent extends StatelessWidget {
                                 )
                                 .toList(growable: false),
                             barColor: const Color(0xFF7C3AED),
+                            labelBuilder: _weekdayLabel,
                           ),
                         ),
                       ),
@@ -511,10 +542,15 @@ class _PieChartWithLegend extends StatelessWidget {
 }
 
 class _BarChartSection extends StatelessWidget {
-  const _BarChartSection({required this.items, required this.barColor});
+  const _BarChartSection({
+    required this.items,
+    required this.barColor,
+    this.labelBuilder,
+  });
 
   final List<_BarDatum> items;
   final Color barColor;
+  final String Function(String source)? labelBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -539,7 +575,27 @@ class _BarChartSection extends StatelessWidget {
           horizontalInterval: math.max(1, (maxY / 5).floor()).toDouble(),
         ),
         borderData: FlBorderData(show: false),
-        barTouchData: BarTouchData(enabled: true),
+        barTouchData: BarTouchData(
+          enabled: true,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipItem:
+                (
+                  BarChartGroupData group,
+                  int groupIndex,
+                  BarChartRodData rod,
+                  int rodIndex,
+                ) {
+                  final String label = items[group.x].label;
+                  return BarTooltipItem(
+                    '$label\n${rod.toY.toInt()}',
+                    const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  );
+                },
+          ),
+        ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(
             sideTitles: SideTitles(showTitles: false),
@@ -572,7 +628,9 @@ class _BarChartSection extends StatelessWidget {
                   return const SizedBox.shrink();
                 }
 
-                final String label = _abbreviate(items[index].label);
+                final String label = labelBuilder != null
+                    ? labelBuilder!(items[index].label)
+                    : _abbreviate(items[index].label);
                 return SideTitleWidget(
                   meta: meta,
                   space: 8,
